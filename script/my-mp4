@@ -146,7 +146,7 @@ def main():
                 do_remove = False
             cmd = ['rm', '-fv', old_name]
             to_file.append([do_remove, shlex.join(cmd)])
-            cmd = ['mv', old_name, add_suffix_to_filename(old_name, '.nre')]
+            cmd = ['mv', old_name, add_suffix_to_filename(old_name, '.org')]
             to_file.append([not do_remove, shlex.join(cmd)])
             cmd = ['rm', '-fv', new_name]
             to_file.append([not do_remove, shlex.join(cmd)])
