@@ -48,39 +48,27 @@ def get_codec(file):
     return output
 
 
-def main():
-    # Get input file name
-    parser = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFormatter)
-    parser.add_argument('input', nargs='+', help='input video')
-    parser.add_argument('-r', '--remove', action="store_true", help='remove input video')
-    parser.add_argument('--threshold', type=int, default=80, help='minimal percentage to remove input video')
-    parser.add_argument('-m', '--no-metadata', action="store_true", help='copy metadata')
-    parser.add_argument('-n', '--dry', action="store_true", help='dry run')
-    parser.add_argument('-v', '--verbose', action="store_true", help='verbose')
-    parser.add_argument('--crf', type=int, default=20, help='CRF')
-    parser.add_argument('-t', '--time', type=str, help='time')
-    args = parser.parse_args()
-
+def convert(inputs, crf=20, threshold=80, remove=False, no_metadata=False, dry=False, verbose=False, time=None):
     # Transfer
     report = []
     total_size_a = 0
     total_size_b = 0
     to_file = []
-    for old_name in args.input:
+    for old_name in inputs:
         if not os.path.isfile(old_name):
             print(f'error: {old_name} does not exist!')
         assert (os.path.isfile(old_name))
         file_name, _ = os.path.splitext(old_name)
         new_name = f"{file_name}.enc"
-        if args.time:
-            new_name += f".{args.time}s"
+        if time:
+            new_name += f".{time}s"
         new_name += ".mp4"
         assert (old_name != new_name)
 
         cmd = []
-        if not args.verbose:
+        if not verbose:
             cmd += ['-loglevel', 'quiet', '-stats']
-        if not args.no_metadata:
+        if not no_metadata:
             cmd += ['-map', '0']
         cmd += ['-map', '0:v:0', '-map', '0:a:0?']
         cmd += ['-copy_unknown', '-map_metadata', '0']
@@ -88,10 +76,10 @@ def main():
         cmd += ['-c:a', 'copy']
         cmd += ['-c:v', 'libx265']
         cmd += ['-tag:v', 'hvc1']
-        cmd += ['-crf', f'{args.crf}']
+        cmd += ['-crf', f'{crf}']
         # cmd += ['-r', f'60000/1001']
-        if args.time != None:
-            cmd += ['-t', args.time]
+        if time != None:
+            cmd += ['-t', time]
 
         cmd = ['ffmpeg', '-i', old_name] + cmd
         dirname = os.path.dirname(old_name)
@@ -114,7 +102,7 @@ def main():
                 print("{} exist with error=abs({} - {})={}, override".format(new_name, d1, d2, error))
 
         if not skip:
-            if not args.dry:
+            if not dry:
                 tmp_name = tempfile.mktemp(suffix=".mp4")
                 if os.path.isfile(tmp_name):
                     os.remove(tmp_name)
@@ -138,11 +126,11 @@ def main():
         full_s = f"{single_s}: {old_name} -> {new_name}, {copy_model}"
         report.append(full_s)
         # Clean up
-        if args.remove:
+        if remove:
             to_file.append([False, full_s])
             sa = os.path.getsize(old_name)
             sb = os.path.getsize(new_name)
-            do_remove = (1 - sb / sa) > (args.threshold / 100)
+            do_remove = (1 - sb / sa) > (threshold / 100)
             if sa < (1024 * 1024 * 10):
                 do_remove = False
             cmd = ['rm', '-fv', old_name]
@@ -158,7 +146,7 @@ def main():
         print(r)
     total_s = print_size(total_size_a, total_size_b)
     print(f'{total_s} (total)')
-    if args.remove:
+    if remove:
         fname = 'remove_mp4.sh'
         with open(fname, 'w') as f:
             f.write('#/bin/bash\n')
@@ -175,4 +163,28 @@ def main():
         subprocess.run(cmd)
 
 
-main()
+def main():
+    # Get input file name
+    parser = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    parser.add_argument('input', nargs='+', help='input video')
+    parser.add_argument('-r', '--remove', action="store_true", help='remove input video')
+    parser.add_argument('--threshold', type=int, default=80, help='minimal percentage to remove input video')
+    parser.add_argument('-m', '--no-metadata', action="store_true", help='copy metadata')
+    parser.add_argument('-n', '--dry', action="store_true", help='dry run')
+    parser.add_argument('-v', '--verbose', action="store_true", help='verbose')
+    parser.add_argument('--crf', type=int, default=20, help='CRF')
+    parser.add_argument('-t', '--time', type=str, help='time')
+    args = parser.parse_args()
+
+    convert(args.input,
+            crf=args.crf,
+            threshold=args.threshold,
+            remove=args.remove,
+            no_metadata=args.no_metadata,
+            dry=args.dry,
+            verbose=args.verbose,
+            time=args.time)
+
+
+if __name__ == "__main__":
+    main()

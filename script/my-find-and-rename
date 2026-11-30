@@ -27,7 +27,7 @@ def rename_crf_files(dry_run: bool = True):
         old_name = file_path.name
 
         new_name = re.sub(r"\.crf\d+\.", ".enc.", old_name, flags=re.IGNORECASE)
-        new_name = re.sub(r"\.nre\.", ".org.", new_name , flags=re.IGNORECASE)
+        new_name = re.sub(r"\.nre\.", ".org.", new_name, flags=re.IGNORECASE)
 
         if old_name != new_name:
             new_path = file_path.with_name(new_name)
