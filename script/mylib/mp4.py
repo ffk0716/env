@@ -24,8 +24,7 @@ def print_size(a_size, b_size):
     s_diff = humanize.naturalsize(b_size - a_size)
     a_str = humanize.naturalsize(a_size)
     b_str = humanize.naturalsize(b_size)
-    s = f"{rate:+.1f}%, {ratio:4.1f}x, {s_diff:>9}: {a_str:>9} -> {b_str:>9}"
-    return s
+    return f"{rate:+.1f}%, {ratio:4.1f}x, {s_diff:>9}: {a_str:>9} -> {b_str:>9}"
 
 
 def get_duration(file):
@@ -48,7 +47,6 @@ def get_codec(file):
 
 
 def convert(inputs, crf=20, threshold=80, remove=False, no_metadata=False, dry=False, verbose=False, time=None):
-    # Transfer
     report = []
     total_size_a = 0
     total_size_b = 0
@@ -56,13 +54,13 @@ def convert(inputs, crf=20, threshold=80, remove=False, no_metadata=False, dry=F
     for old_name in inputs:
         if not os.path.isfile(old_name):
             print(f'error: {old_name} does not exist!')
-        assert (os.path.isfile(old_name))
+        assert os.path.isfile(old_name)
         file_name, _ = os.path.splitext(old_name)
         new_name = f"{file_name}.enc"
         if time:
             new_name += f".{time}s"
         new_name += ".mp4"
-        assert (old_name != new_name)
+        assert old_name != new_name
 
         cmd = []
         if not verbose:
@@ -71,13 +69,11 @@ def convert(inputs, crf=20, threshold=80, remove=False, no_metadata=False, dry=F
             cmd += ['-map', '0']
         cmd += ['-map', '0:v:0', '-map', '0:a:0?']
         cmd += ['-copy_unknown', '-map_metadata', '0']
-        #meta.update({'preset': 'veryslow'})
         cmd += ['-c:a', 'copy']
         cmd += ['-c:v', 'libx265']
         cmd += ['-tag:v', 'hvc1']
         cmd += ['-crf', f'{crf}']
-        # cmd += ['-r', f'60000/1001']
-        if time != None:
+        if time is not None:
             cmd += ['-t', time]
 
         cmd = ['ffmpeg', '-i', old_name] + cmd
@@ -98,7 +94,7 @@ def convert(inputs, crf=20, threshold=80, remove=False, no_metadata=False, dry=F
                 print(f"{new_name} exist with error={error:.2f}, skip")
                 skip = True
             else:
-                print("{} exist with error=abs({} - {})={}, override".format(new_name, d1, d2, error))
+                print(f"{new_name} exist with error=abs({d1} - {d2})={error}, override")
 
         if not skip:
             if not dry:
@@ -127,10 +123,8 @@ def convert(inputs, crf=20, threshold=80, remove=False, no_metadata=False, dry=F
         # Clean up
         if remove:
             to_file.append([False, full_s])
-            sa = os.path.getsize(old_name)
-            sb = os.path.getsize(new_name)
-            do_remove = (1 - sb / sa) > (threshold / 100)
-            if sa < (1024 * 1024 * 10):
+            do_remove = (1 - size_b / size_a) > (threshold / 100)
+            if size_a < (1024 * 1024 * 10):
                 do_remove = False
             cmd = ['rm', '-fv', old_name]
             to_file.append([do_remove, shlex.join(cmd)])
