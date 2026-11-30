@@ -128,11 +128,12 @@ def unshelve(args):
                 sub.call('git update-ref -d refs/{}'.format(i).split(), debug=args.debug, dry=args.dry)
 
 
-import subprocess, os
-from argparse import ArgumentParser
 import configparser
-from enum import Enum
+import os
+import subprocess
 import tempfile
+from argparse import ArgumentParser
+from enum import Enum
 
 parser = ArgumentParser()
 parser.add_argument('-d', '--debug', action='store_true', help='debug mode')

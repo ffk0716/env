@@ -1,10 +1,11 @@
-import subprocess
-import json
-import datetime as dt
 import argparse
-import os
-import exiftool
 import atexit
+import datetime as dt
+import json
+import os
+import subprocess
+
+import exiftool
 
 
 def find_mp4_files():

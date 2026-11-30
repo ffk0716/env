@@ -2,9 +2,10 @@
 
 import argparse
 import datetime as dt
-import exiftool
 import os
 import re
+
+import exiftool
 
 dropbox_format = '%Y-%m-%d %H.%M.%S'
 dropbox_re = re.compile(r'(\d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.\d{2})')

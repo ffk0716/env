@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-import subprocess
-import yaml
 import plistlib
+import subprocess
+
+import yaml
 
 ret = subprocess.check_output("system_profiler SPPowerDataType -xml", shell=True)
 

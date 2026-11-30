@@ -1,13 +1,15 @@
-from mylib import exif
-from pathlib import Path
 import datetime
-import humanize
 import os
 import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
+
+import humanize
+
+from mylib import exif
 
 
 def add_suffix_to_filename(file_path, suffix):

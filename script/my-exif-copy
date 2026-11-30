@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-from mylib import exif
 import argparse
 import os
+
+from mylib import exif
 
 
 def get_dst(src):

@@ -4,6 +4,7 @@ import argparse
 import datetime as dt
 import os
 import re
+
 from mylib import exif
 
 dropbox_format = '%Y-%m-%d %H.%M.%S'
