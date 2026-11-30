@@ -1,5 +1,4 @@
 import datetime
-import os
 import shlex
 import shutil
 import subprocess
@@ -12,10 +11,8 @@ import humanize
 from mylib import exif
 
 
-def add_suffix_to_filename(file_path, suffix):
-    path = Path(file_path)
-    new_filename = f"{path.stem}{suffix}{path.suffix}"
-    return str(path.with_name(new_filename))
+def add_suffix_to_filename(path, suffix):
+    return path.with_name(f"{path.stem}{suffix}{path.suffix}")
 
 
 def print_size(a_size, b_size):
@@ -51,16 +48,13 @@ def convert(inputs, crf=20, threshold=80, remove=False, no_metadata=False, dry=F
     total_size_a = 0
     total_size_b = 0
     to_file = []
-    for old_name in inputs:
-        if not os.path.isfile(old_name):
-            print(f'error: {old_name} does not exist!')
-        assert os.path.isfile(old_name)
-        file_name, _ = os.path.splitext(old_name)
-        new_name = f"{file_name}.enc"
-        if time:
-            new_name += f".{time}s"
-        new_name += ".mp4"
-        assert old_name != new_name
+    for old_path in map(Path, inputs):
+        if not old_path.is_file():
+            print(f'error: {old_path} does not exist!')
+        assert old_path.is_file()
+        new_suffix = f".enc.{time}s.mp4" if time else ".enc.mp4"
+        new_path = old_path.with_suffix(new_suffix)
+        assert old_path != new_path
 
         cmd = []
         if not verbose:
@@ -76,49 +70,48 @@ def convert(inputs, crf=20, threshold=80, remove=False, no_metadata=False, dry=F
         if time is not None:
             cmd += ['-t', time]
 
-        cmd = ['ffmpeg', '-i', old_name] + cmd
-        dirname = os.path.dirname(old_name)
-        print(f"==== {old_name} -> {new_name} ==== at {dirname}")
-        c = get_codec(old_name)
-        total_seconds = get_duration(old_name)
+        cmd = ['ffmpeg', '-i', str(old_path)] + cmd
+        print(f"==== {old_path} -> {new_path} ==== at {old_path.parent}")
+        c = get_codec(old_path)
+        total_seconds = get_duration(old_path)
         delta = datetime.timedelta(seconds=total_seconds)
-        fsize = humanize.naturalsize(os.path.getsize(old_name))
+        fsize = humanize.naturalsize(old_path.stat().st_size)
         print(f"codec = {c}, time = {delta}, size = {fsize}")
 
         skip = False
-        if os.path.isfile(new_name):
-            d1 = get_duration(old_name)
-            d2 = get_duration(new_name)
+        if new_path.is_file():
+            d1 = get_duration(old_path)
+            d2 = get_duration(new_path)
             error = abs(d1 - d2) / d1
             if error < 0.03:
-                print(f"{new_name} exist with error={error:.2f}, skip")
+                print(f"{new_path} exist with error={error:.2f}, skip")
                 skip = True
             else:
-                print(f"{new_name} exist with error=abs({d1} - {d2})={error}, override")
+                print(f"{new_path} exist with error=abs({d1} - {d2})={error}, override")
 
         if not skip:
             if not dry:
-                tmp_name = tempfile.mktemp(suffix=".mp4")
-                if os.path.isfile(tmp_name):
-                    os.remove(tmp_name)
-                cmd = cmd + [tmp_name]
+                tmp_path = Path(tempfile.mktemp(suffix=".mp4"))
+                if tmp_path.is_file():
+                    tmp_path.unlink()
+                cmd = cmd + [str(tmp_path)]
                 print(shlex.join(cmd))
                 subprocess.run(cmd, check=True, stderr=sys.stderr)
-                shutil.copyfile(tmp_name, new_name)
-                os.remove(tmp_name)
+                shutil.copyfile(tmp_path, new_path)
+                tmp_path.unlink()
 
         # Report
-        size_a = os.path.getsize(old_name)
-        size_b = os.path.getsize(new_name)
+        size_a = old_path.stat().st_size
+        size_b = new_path.stat().st_size
         single_s = print_size(size_a, size_b)
         print(single_s)
         total_size_a += size_a
         total_size_b += size_b
         total_s = print_size(total_size_a, total_size_b)
         print(f'{total_s} (total)')
-        copy_model = exif.copy_model(old_name, new_name)
+        copy_model = exif.copy_model(str(old_path), str(new_path))
         print(copy_model)
-        full_s = f"{single_s}: {old_name} -> {new_name}, {copy_model}"
+        full_s = f"{single_s}: {old_path} -> {new_path}, {copy_model}"
         report.append(full_s)
         # Clean up
         if remove:
@@ -126,11 +119,11 @@ def convert(inputs, crf=20, threshold=80, remove=False, no_metadata=False, dry=F
             do_remove = (1 - size_b / size_a) > (threshold / 100)
             if size_a < (1024 * 1024 * 10):
                 do_remove = False
-            cmd = ['rm', '-fv', old_name]
+            cmd = ['rm', '-fv', str(old_path)]
             to_file.append([do_remove, shlex.join(cmd)])
-            cmd = ['mv', old_name, add_suffix_to_filename(old_name, '.org')]
+            cmd = ['mv', str(old_path), str(add_suffix_to_filename(old_path, '.org'))]
             to_file.append([not do_remove, shlex.join(cmd)])
-            cmd = ['rm', '-fv', new_name]
+            cmd = ['rm', '-fv', str(new_path)]
             to_file.append([not do_remove, shlex.join(cmd)])
             to_file.append([True, ''])
 
@@ -140,8 +133,8 @@ def convert(inputs, crf=20, threshold=80, remove=False, no_metadata=False, dry=F
     total_s = print_size(total_size_a, total_size_b)
     print(f'{total_s} (total)')
     if remove:
-        fname = 'remove_mp4.sh'
-        with open(fname, 'w') as f:
+        script_path = Path('remove_mp4.sh')
+        with script_path.open('w') as f:
             f.write('#/bin/bash\n')
             f.write('set -eux\n')
             f.write('\n')
@@ -151,6 +144,6 @@ def convert(inputs, crf=20, threshold=80, remove=False, no_metadata=False, dry=F
                     f.write(f'{l}\n')
                 else:
                     f.write(f'# {l}\n')
-        os.chmod(fname, 0o755)
-        cmd = ['vi', fname]
+        script_path.chmod(0o755)
+        cmd = ['vi', script_path]
         subprocess.run(cmd)
