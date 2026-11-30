@@ -3,6 +3,17 @@ import argparse
 import os
 import re
 
+
+def get_target(dirname, filename):
+    target = os.path.join(dirname, filename)
+    stem, ext = os.path.splitext(target)
+    n = 1
+    while os.path.lexists(target):
+        target = f'{stem}-{n}{ext}'
+        n += 1
+    return target
+
+
 parser = argparse.ArgumentParser("my photo")
 parser.add_argument('-n', '--dry', action="store_true", help='dry run')
 args = parser.parse_args()
@@ -12,7 +23,8 @@ for f in os.listdir():
         m = re.match(r'(\d{4}-\d{2}-\d{2}) \d{2}.\d{2}.\d{2}.*', f)
         if m:
             dirname = m.group(1)
+            target = get_target(dirname, f)
             if not args.dry:
                 os.makedirs(dirname, exist_ok=True)
-                os.rename(f, os.path.join(dirname, f))
-            print(f'move {f} to {dirname}')
+                os.rename(f, target)
+            print(f'move {f} to {target}')
