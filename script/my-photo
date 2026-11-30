@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
 import argparse
-import os
 import re
+from pathlib import Path
 
 
-def get_target(dirname, filename):
-    target = os.path.join(dirname, filename)
-    stem, ext = os.path.splitext(target)
+def get_target(dirname, path):
+    target = dirname / path.name
     n = 1
-    while os.path.lexists(target):
-        target = f'{stem}-{n}{ext}'
+    while target.exists(follow_symlinks=False):
+        target = dirname / f'{path.stem}-{n}{path.suffix}'
         n += 1
     return target
 
@@ -18,13 +17,13 @@ parser = argparse.ArgumentParser("my photo")
 parser.add_argument('-n', '--dry', action="store_true", help='dry run')
 args = parser.parse_args()
 
-for f in os.listdir():
-    if os.path.isfile(f):
-        m = re.match(r'(\d{4}-\d{2}-\d{2}) \d{2}.\d{2}.\d{2}.*', f)
+for path in Path().iterdir():
+    if path.is_file():
+        m = re.match(r'(\d{4}-\d{2}-\d{2}) \d{2}.\d{2}.\d{2}.*', path.name)
         if m:
-            dirname = m.group(1)
-            target = get_target(dirname, f)
+            dirname = Path(m.group(1))
+            target = get_target(dirname, path)
             if not args.dry:
-                os.makedirs(dirname, exist_ok=True)
-                os.rename(f, target)
-            print(f'move {f} to {target}')
+                dirname.mkdir(exist_ok=True)
+                path.rename(target)
+            print(f'move {path} to {target}')
