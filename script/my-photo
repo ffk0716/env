@@ -19,7 +19,7 @@ args = parser.parse_args()
 
 for path in Path().iterdir():
     if path.is_file():
-        m = re.match(r'(\d{4}-\d{2}-\d{2}) \d{2}.\d{2}.\d{2}.*', path.name)
+        m = re.match(r'(\d{4}-\d{2}-\d{2}) \d{2}\.\d{2}\.\d{2}.*', path.name)
         if m:
             dirname = Path(m.group(1))
             target = get_target(dirname, path)
