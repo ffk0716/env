@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 
 import argparse
-from exif import exif
+from mylib import exif
 
 if __name__ == '__main__':
     # Get input file name

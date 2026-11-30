@@ -1,18 +1,8 @@
 #!/usr/bin/env python3
-from importlib.machinery import SourceFileLoader
-from importlib.util import module_from_spec, spec_from_loader
+from mylib import mp4
 import argparse
 import humanize
 import os
-
-
-def load_my_mp4():
-    # "my-mp4" has no .py suffix and has a hyphen, so "import" statement can't load it
-    path = os.path.join(os.path.dirname(os.path.realpath(__file__)), 'my-mp4')
-    loader = SourceFileLoader('my_mp4', path)
-    module = module_from_spec(spec_from_loader(loader.name, loader))
-    loader.exec_module(module)
-    return module
 
 
 def find_mp4_files(ext, size):
@@ -59,9 +49,9 @@ if __name__ == "__main__":
         for e in args.ext:
             print(f'No valid {e} file found')
         exit()
-    load_my_mp4().convert(found_files,
-                          crf=args.crf,
-                          threshold=args.threshold,
-                          remove=args.remove,
-                          no_metadata=True,
-                          verbose=args.verbose)
+    mp4.convert(found_files,
+                crf=args.crf,
+                threshold=args.threshold,
+                remove=args.remove,
+                no_metadata=True,
+                verbose=args.verbose)
