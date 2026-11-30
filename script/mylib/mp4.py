@@ -59,9 +59,10 @@ def convert(inputs, crf=20, threshold=80, remove=False, no_metadata=False, dry=F
         cmd = []
         if not verbose:
             cmd += ['-loglevel', 'quiet', '-stats']
-        if not no_metadata:
+        if no_metadata:
+            cmd += ['-map', '0:v:0', '-map', '0:a:0?']
+        else:
             cmd += ['-map', '0']
-        cmd += ['-map', '0:v:0', '-map', '0:a:0?']
         cmd += ['-copy_unknown', '-map_metadata', '0']
         cmd += ['-c:a', 'copy']
         cmd += ['-c:v', 'libx265']
