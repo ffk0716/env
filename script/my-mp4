@@ -21,10 +21,11 @@ def add_suffix_to_filename(file_path, suffix):
 
 def print_size(a_size, b_size):
     rate = (b_size / a_size - 1) * 100
-    s_diff = humanize.naturalsize(a_size - b_size)
+    ratio = a_size / b_size if b_size else float('inf')
+    s_diff = humanize.naturalsize(b_size - a_size)
     a_str = humanize.naturalsize(a_size)
     b_str = humanize.naturalsize(b_size)
-    s = f"{rate:+.1f}%(-{s_diff}): {a_str} -> {b_str}"
+    s = f"{rate:+.1f}%, {ratio:4.1f}x, {s_diff:>9}: {a_str:>9} -> {b_str:>9}"
     return s
 
 
