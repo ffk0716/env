@@ -97,6 +97,21 @@ def set_model(f, v):
     ta.set_tag({'QuickTime:Model': v})
 
 
+def copy_keys(src, dst):
+    """Copy Apple QuickTime Keys (CreationDate w/ timezone, GPS, Make, Model, Software...).
+
+    ffmpeg's -map_metadata drops the Keys atom when muxing to mp4.
+    """
+    tag = 'QuickTime:CreationDate'  # family-1 group is Keys, pyexiftool reports family-0
+    src_date = tag_agent(src).get_tag(tag)
+    if src_date is None:
+        return 'skip: no Keys metadata in source'
+    tag_agent.get_et().execute('-overwrite_original', '-P', '-TagsFromFile', src, '-Keys:All', dst)
+    dst_date = tag_agent(dst).get_tag(tag)
+    assert src_date == dst_date, f'{src_date} != {dst_date}'
+    return f'copy: Keys metadata, CreationDate={dst_date}'
+
+
 def copy_model(src, dst, dry=False):
     src_model = get_model(src)
     dst_model = get_model(dst)

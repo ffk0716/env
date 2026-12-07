@@ -110,9 +110,11 @@ def convert(inputs, crf=20, threshold=80, remove=False, no_metadata=False, dry=F
         total_size_b += size_b
         total_s = print_size(total_size_a, total_size_b)
         print(f'{total_s} (total)')
+        copy_keys = exif.copy_keys(str(old_path), str(new_path))
+        print(copy_keys)
         copy_model = exif.copy_model(str(old_path), str(new_path))
         print(copy_model)
-        full_s = f"{single_s}: {old_path} -> {new_path}, {copy_model}"
+        full_s = f"{single_s}: {old_path} -> {new_path}, {copy_keys}, {copy_model}"
         report.append(full_s)
         # Clean up
         if remove:

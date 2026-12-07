@@ -39,13 +39,15 @@ if __name__ == "__main__":
     parser.add_argument('-e',
                         '--ext',
                         nargs='+',
-                        default=['mov', 'mp4', 'wmv', 'mpg', 'mpeg'],
+                        default=['mov', 'mp4', 'wmv', 'mpg', 'mpeg', 'mkv'],
                         help='input file format')
     args = parser.parse_args()
 
     found_files, total_size = find_mp4_files(ext=args.ext, size=args.size)
     total_size = humanize.naturalsize(total_size)
     print(f"total size: {total_size}")
+    for f in found_files:
+        print(f)
 
     if not found_files:
         for e in args.ext:
