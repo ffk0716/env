@@ -62,6 +62,7 @@ class file_agent():
         self.model = None
         self.tail = None
         self.verbose_level = 2
+        self.is_default_time_zone = False  # True if the time zone comes from -z instead of the file
         self.author = self.ta.get_tag(["EXIF:Artist", "QuickTime:Artist"])
         _, _, ext = split_path(fname)
         self.model = self.ta.get_tag(["EXIF:Model", "QuickTime:Model", "XML:DeviceModelName", "QuickTime:Encoder"])
@@ -98,6 +99,7 @@ class file_agent():
                 timezone = dt.timezone(dt.timedelta(minutes=int(timezone)))
             else:
                 timezone = dt.timezone(dt.timedelta(hours=self.default_time_zone))
+                self.is_default_time_zone = True
             if utc_time:
                 local_time = utc_time.astimezone(timezone)
                 return local_time
@@ -125,11 +127,13 @@ class file_agent():
         if self.create_time:
             if self.create_time.tzinfo:
                 s = self.create_time.strftime('%Y-%m-%d %H.%M.%S %:z')
+                if self.is_default_time_zone:
+                    s += '*'
             else:
                 s = self.create_time.strftime('%Y-%m-%d %H.%M.%S')
         else:
             s = self.no_time_reason
-        info_str += f'{s:26}'
+        info_str += f'{s:27}'
         info_str += ' '
         info_str += p(self.author, 10)
         info_str += p(self.model, 15)
@@ -147,7 +151,11 @@ if __name__ == '__main__':
     parser.add_argument('-a', '--append', action="store_true", help='append old name')
     parser.add_argument('-v', '--verbose', action='count', default=0, help='verbose')
     parser.add_argument('-o', '--offset', type=int, help='offset')
-    parser.add_argument('-z', '--timezone', type=int, default=8, help='default timezone if not exist')
+    parser.add_argument('-z',
+                        '--timezone',
+                        type=int,
+                        default=8,
+                        help='default timezone if not exist, marked with * in the output')
     parser.add_argument('-m', '--modify', action="store_true", help='use modify time')
     parser.add_argument('-e',
                         '--ext',
