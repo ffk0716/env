@@ -5,7 +5,7 @@ import datetime as dt
 import os
 import re
 
-from mylib import exif
+from mylib import devices, exif
 
 dropbox_format = '%Y-%m-%d %H.%M.%S'
 dropbox_re = re.compile(r'(\d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.\d{2})')
@@ -59,13 +59,19 @@ class file_agent():
         self.warning_msg = []
         self.no_time_reason = 'no tag'
         self.author = None
+        self.make = None
         self.model = None
         self.tail = None
         self.verbose_level = 2
         self.is_default_time_zone = False  # True if the time zone comes from -z instead of the file
         self.author = self.ta.get_tag(["EXIF:Artist", "QuickTime:Artist"])
         _, _, ext = split_path(fname)
-        self.model = self.ta.get_tag(["EXIF:Model", "QuickTime:Model", "XML:DeviceModelName", "QuickTime:Encoder"])
+        if ext in ('mov', 'mp4'):
+            info = devices.read_info(fname)
+            self.make, self.model = info.make, info.model
+        else:
+            self.make = self.ta.get_tag("EXIF:Make")
+            self.model = self.ta.get_tag("EXIF:Model")
         self.create_time = self.get_time()
 
     def get_time(self):
@@ -136,6 +142,7 @@ class file_agent():
         info_str += f'{s:27}'
         info_str += ' '
         info_str += p(self.author, 10)
+        info_str += p(self.make, 9)
         info_str += p(self.model, 15)
         print(f"{info_str}: {self.tail}")
         for m in self.warning_msg:
