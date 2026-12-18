@@ -47,8 +47,13 @@ def parse_time(value, fmt):
         return None
 
 
-def make_info(make, model, local_value, utc_value, default_timezone):
-    """local_value: local time with time zone, e.g. 2026:12:16 23:58:55-09:00; utc_value: UTC time."""
+def make_info(make, model, local_value, utc_value, default_timezone, strip_make=True):
+    """local_value: local time with time zone, e.g. 2026:12:16 23:58:55-09:00; utc_value: UTC time.
+
+    strip_make: remove the make from the model, False to keep the model as written in the file.
+    """
+    if strip_make and make and model:
+        model = model.replace(make, '').strip() or model  # e.g. DJI OsmoAction4 -> OsmoAction4
     local_time = parse_time(local_value, '%Y:%m:%d %H:%M:%S%z')
     if local_time:
         return VideoInfo(make, model, local_time, has_timezone=True)

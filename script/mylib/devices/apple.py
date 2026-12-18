@@ -10,5 +10,6 @@ def read(fname, values, default_timezone):
         return None
     make = values.get('QuickTime:Make')
     make = str(make) if make else None  # e.g. encodes made before Make was written
+    # keep the model as written, so an encode with an old model (e.g. DJI OsmoAction4) differs and gets updated
     return make_info(make, str(model), values.get('QuickTime:CreationDate'), values.get('QuickTime:CreateDate'),
-                     default_timezone)
+                     default_timezone, strip_make=False)
