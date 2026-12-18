@@ -16,6 +16,10 @@ def main():
     parser.add_argument('-v', '--verbose', action="store_true", help='verbose')
     parser.add_argument('--crf', type=int, default=20, help='CRF')
     parser.add_argument('-t', '--time', type=str, help='time')
+    parser.add_argument('-z',
+                        '--timezone',
+                        type=float,
+                        help='time zone in hours for videos that do not record one, e.g. -8 for California')
     args = parser.parse_args()
 
     mp4.convert(args.input,
@@ -25,7 +29,8 @@ def main():
                 no_metadata=args.no_metadata,
                 dry=args.dry,
                 verbose=args.verbose,
-                time=args.time)
+                time=args.time,
+                default_timezone=args.timezone)
 
 
 if __name__ == "__main__":

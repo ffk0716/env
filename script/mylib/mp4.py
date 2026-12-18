@@ -8,7 +8,7 @@ from pathlib import Path
 
 import humanize
 
-from mylib import exif
+from mylib import device, exif
 
 
 def add_suffix_to_filename(path, suffix):
@@ -43,7 +43,15 @@ def get_codec(file):
     return output
 
 
-def convert(inputs, crf=20, threshold=80, remove=False, no_metadata=False, dry=False, verbose=False, time=None):
+def convert(inputs,
+            crf=20,
+            threshold=80,
+            remove=False,
+            no_metadata=False,
+            dry=False,
+            verbose=False,
+            time=None,
+            default_timezone=None):
     report = []
     total_size_a = 0
     total_size_b = 0
@@ -110,11 +118,18 @@ def convert(inputs, crf=20, threshold=80, remove=False, no_metadata=False, dry=F
         total_size_b += size_b
         total_s = print_size(total_size_a, total_size_b)
         print(f'{total_s} (total)')
-        copy_keys = exif.copy_keys(str(old_path), str(new_path))
-        print(copy_keys)
-        copy_model = exif.copy_model(str(old_path), str(new_path))
-        print(copy_model)
-        full_s = f"{single_s}: {old_path} -> {new_path}, {copy_keys}, {copy_model}"
+        src_info = device.read_info(old_path, default_timezone)
+        dst_info = device.read_info(new_path)
+        if src_info == dst_info:
+            status = 'no change'
+        elif dry:
+            status = 'dry run'
+        else:
+            status = exif.copy_info(str(old_path), str(new_path), src_info)
+            dst_info = device.read_info(new_path)
+        print(f'src: {src_info}')
+        print(f'dst: {dst_info} ({status})')
+        full_s = f"{single_s}: {old_path} -> {new_path}, {dst_info} ({status})"
         report.append(full_s)
         # Clean up
         if remove:

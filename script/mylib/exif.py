@@ -97,19 +97,48 @@ def set_model(f, v):
     ta.set_tag({'QuickTime:Model': v})
 
 
-def copy_keys(src, dst):
-    """Copy Apple QuickTime Keys (CreationDate w/ timezone, GPS, Make, Model, Software...).
+def copy_info(src, dst, info, dry=False):
+    """Write the video info (device.VideoInfo of src) into dst, which is encoded from src.
 
-    ffmpeg's -map_metadata drops the Keys atom when muxing to mp4.
+    ffmpeg's -map_metadata only keeps the UTC time, the rest is lost when muxing to mp4.
     """
-    tag = 'QuickTime:CreationDate'  # family-1 group is Keys, pyexiftool reports family-0
-    src_date = tag_agent(src).get_tag(tag)
-    if src_date is None:
-        return 'skip: no Keys metadata in source'
-    tag_agent.get_et().execute('-overwrite_original', '-P', '-TagsFromFile', src, '-Keys:All', dst)
-    dst_date = tag_agent(dst).get_tag(tag)
-    assert src_date == dst_date, f'{src_date} != {dst_date}'
-    return f'copy: Keys metadata, CreationDate={dst_date}'
+    # Apple Keys: GPS, Make, Software... Nothing is copied if src is not from Apple
+    if not dry:
+        tag_agent.get_et().execute('-overwrite_original', '-P', '-TagsFromFile', src, '-Keys:All', dst)
+
+    if info.make is None:
+        # not in the config, keep whatever can be recognized
+        return f'warning: unknown device, add it to the config, {copy_model(src, dst, dry)}'
+
+    utc_time = local_time = None
+    if info.time:
+        utc_time = info.time.astimezone(dt.timezone.utc).strftime('%Y:%m:%d %H:%M:%S')
+        if info.has_timezone:
+            local_time = info.time.strftime('%Y:%m:%d %H:%M:%S%:z')
+
+    # tag to read -> (tag to write, value), Keys:CreationDate is reported as QuickTime:CreationDate
+    expected = {
+        'QuickTime:Make': ('Keys:Make', info.make),
+        'QuickTime:Model': ('QuickTime:Model', info.model),
+        'QuickTime:CreateDate': ('QuickTime:CreateDate', utc_time),
+        'QuickTime:CreationDate': ('Keys:CreationDate', local_time),
+    }
+    expected = {k: v for k, v in expected.items() if v[1] is not None}
+
+    def get_diff():
+        ta = tag_agent(dst)
+        return {tag: v for k, (tag, v) in expected.items() if ta.get_tag(k) != v}
+
+    diff = get_diff()
+    if diff and not dry:
+        tag_agent(dst).set_tag(diff, params=['-overwrite_original', '-P'])
+        diff = get_diff()
+        if diff:
+            raise RuntimeError(f'{dst}: failed to write {diff}')
+    time = local_time or f'{utc_time} UTC (no time zone)'
+    if info.timezone_from_option:
+        time += ' (time zone from -z)'
+    return f'{"copy(dry)" if dry else "copy"}: {info.make}, {info.model}, {time}'
 
 
 def copy_model(src, dst, dry=False):
