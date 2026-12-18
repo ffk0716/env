@@ -98,7 +98,7 @@ def set_model(f, v):
 
 
 def copy_info(src, dst, info, dry=False):
-    """Write the video info (device.VideoInfo of src) into dst, which is encoded from src.
+    """Write the video info (devices.VideoInfo of src) into dst, which is encoded from src.
 
     ffmpeg's -map_metadata only keeps the UTC time, the rest is lost when muxing to mp4.
     """
@@ -108,7 +108,7 @@ def copy_info(src, dst, info, dry=False):
 
     if info.make is None:
         # not in the config, keep whatever can be recognized
-        return f'warning: unknown device, add it to the config, {copy_model(src, dst, dry)}'
+        return f'warning: unknown device, add a module in mylib/devices, {copy_model(src, dst, dry)}'
 
     utc_time = local_time = None
     if info.time:

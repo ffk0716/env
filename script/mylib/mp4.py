@@ -8,7 +8,7 @@ from pathlib import Path
 
 import humanize
 
-from mylib import device, exif
+from mylib import devices, exif
 
 
 def add_suffix_to_filename(path, suffix):
@@ -118,15 +118,15 @@ def convert(inputs,
         total_size_b += size_b
         total_s = print_size(total_size_a, total_size_b)
         print(f'{total_s} (total)')
-        src_info = device.read_info(old_path, default_timezone)
-        dst_info = device.read_info(new_path)
+        src_info = devices.read_info(old_path, default_timezone)
+        dst_info = devices.read_info(new_path)
         if src_info == dst_info:
             status = 'no change'
         elif dry:
             status = 'dry run'
         else:
             status = exif.copy_info(str(old_path), str(new_path), src_info)
-            dst_info = device.read_info(new_path)
+            dst_info = devices.read_info(new_path)
         print(f'src: {src_info}')
         print(f'dst: {dst_info} ({status})')
         full_s = f"{single_s}: {old_path} -> {new_path}, {dst_info} ({status})"
