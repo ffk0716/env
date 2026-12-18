@@ -9,5 +9,5 @@ def read(fname, values, default_timezone):
         return None
     # -ee reads the trailer, which is slow, so only here
     model = read_tags(fname, ['Trailer:Model'], '-ee').get('Trailer:Model')
-    model = str(model).removeprefix('Insta360 ') if model else 'Insta360'  # Insta360 Luna Ultra -> Luna Ultra
+    model = str(model) if model else 'Insta360'  # e.g. Insta360 Luna Ultra
     return make_info('Insta360', model, None, values.get('QuickTime:CreateDate'), default_timezone)
