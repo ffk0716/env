@@ -10,7 +10,7 @@ class VideoInfo:
     model: str | None = None
     time: datetime | None = None  # local time with time zone, or UTC if has_timezone is False
     has_timezone: bool = False
-    timezone_from_option: bool = False  # True if the time zone comes from -z instead of the file
+    timezone_from_config: bool = False  # True if the time zone comes from timezone.txt instead of the file
 
     def __eq__(self, other):
         """Same make, model, time and time zone, wherever the time zone comes from."""
@@ -29,8 +29,8 @@ class VideoInfo:
             time = self.time.strftime('%Y:%m:%d %H:%M:%S%:z')
         else:
             time = self.time.strftime('%Y:%m:%d %H:%M:%S') + ' UTC (no time zone)'
-        if self.timezone_from_option:
-            time += ' (time zone from -z)'
+        if self.timezone_from_config:
+            time += ' (time zone from timezone.txt)'
         return ', '.join(s for s in [self.make, self.model or 'no model', time] if s)
 
 
@@ -62,5 +62,5 @@ def make_info(make, model, local_value, utc_value, default_timezone, strip_make=
         utc_time = utc_time.replace(tzinfo=timezone.utc)
         if default_timezone is not None:
             local_time = utc_time.astimezone(timezone(timedelta(hours=default_timezone)))
-            return VideoInfo(make, model, local_time, has_timezone=True, timezone_from_option=True)
+            return VideoInfo(make, model, local_time, has_timezone=True, timezone_from_config=True)
     return VideoInfo(make, model, utc_time)

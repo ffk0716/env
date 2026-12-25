@@ -136,8 +136,8 @@ def copy_info(src, dst, info, dry=False):
         if diff:
             raise RuntimeError(f'{dst}: failed to write {diff}')
     time = local_time or f'{utc_time} UTC (no time zone)'
-    if info.timezone_from_option:
-        time += ' (time zone from -z)'
+    if info.timezone_from_config:
+        time += ' (time zone from timezone.txt)'
     return f'{"copy(dry)" if dry else "copy"}: {info.make}, {info.model}, {time}'
 
 

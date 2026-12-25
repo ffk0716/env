@@ -4,8 +4,9 @@ import argparse
 import datetime as dt
 import os
 import re
+from pathlib import Path
 
-from mylib import devices, exif
+from mylib import devices, exif, mp4
 
 dropbox_format = '%Y-%m-%d %H.%M.%S'
 dropbox_re = re.compile(r'(\d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.\d{2})')
@@ -52,9 +53,8 @@ def split_path(path):
 
 class file_agent():
 
-    def __init__(self, fname, default_time_zone):
+    def __init__(self, fname):
         self.fname = fname
-        self.default_time_zone = default_time_zone
         self.ta = exif.tag_agent(self.fname)
         self.warning_msg = []
         self.no_time_reason = 'no tag'
@@ -63,7 +63,7 @@ class file_agent():
         self.model = None
         self.tail = None
         self.verbose_level = 2
-        self.is_default_time_zone = False  # True if the time zone comes from -z instead of the file
+        self.is_default_time_zone = False  # True if the time zone does not come from the file
         self.author = self.ta.get_tag(["EXIF:Artist", "QuickTime:Artist"])
         _, _, ext = split_path(fname)
         if ext in ('mov', 'mp4'):
@@ -104,7 +104,10 @@ class file_agent():
             if timezone != None:
                 timezone = dt.timezone(dt.timedelta(minutes=int(timezone)))
             else:
-                timezone = dt.timezone(dt.timedelta(hours=self.default_time_zone))
+                hours = mp4.find_timezone(Path(self.fname))
+                if hours is None:
+                    hours = 8
+                timezone = dt.timezone(dt.timedelta(hours=hours))
                 self.is_default_time_zone = True
             if utc_time:
                 local_time = utc_time.astimezone(timezone)
@@ -158,11 +161,6 @@ if __name__ == '__main__':
     parser.add_argument('-a', '--append', action="store_true", help='append old name')
     parser.add_argument('-v', '--verbose', action='count', default=0, help='verbose')
     parser.add_argument('-o', '--offset', type=int, help='offset')
-    parser.add_argument('-z',
-                        '--timezone',
-                        type=int,
-                        default=8,
-                        help='default timezone if not exist, marked with * in the output')
     parser.add_argument('-m', '--modify', action="store_true", help='use modify time')
     parser.add_argument('-e',
                         '--ext',
@@ -180,9 +178,9 @@ if __name__ == '__main__':
     file_error = 0
     file_empty = 0
 
-    def get_new_root(old_path, offset, default_time_zone):
+    def get_new_root(old_path, offset):
         global file_no_exif
-        fa = file_agent(old_path, default_time_zone)
+        fa = file_agent(old_path)
         create_time = fa.create_time
         if create_time == None:
             file_no_exif += 1
@@ -203,7 +201,7 @@ if __name__ == '__main__':
         global file_no_timing
         head, old_root, ext = split_path(old_path)
         # get new root
-        new_root, fa = get_new_root(old_path, args.offset, args.timezone)
+        new_root, fa = get_new_root(old_path, args.offset)
         if new_root == None:
             fa.set_vb(1, "skip, no timing info")
             file_no_timing += 1

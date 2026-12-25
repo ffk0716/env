@@ -7,6 +7,7 @@ import tempfile
 from pathlib import Path
 
 import humanize
+import yaml
 
 from mylib import devices, exif
 
@@ -45,15 +46,28 @@ def get_codec(file):
     return output
 
 
-def convert(inputs,
-            crf=20,
-            threshold=80,
-            remove=False,
-            no_metadata=False,
-            dry=False,
-            verbose=False,
-            time=None,
-            default_timezone=None):
+def find_timezone(path):
+    """Hours from UTC in the nearest timezone.txt (YAML) with a timezone, from the folder of path upwards, or None."""
+    for folder in path.absolute().parents:
+        config = folder / 'timezone.txt'
+        if not config.is_file():
+            continue
+        try:
+            info = yaml.safe_load(config.read_text(encoding='utf-8')) or {}
+        except yaml.YAMLError as e:
+            raise ValueError(f'{config}: {e}')
+        if not isinstance(info, dict):
+            raise ValueError(f'{config}: should be like "timezone: -8", with a space after the colon')
+        if 'timezone' not in info:
+            continue
+        hours = info['timezone']
+        if type(hours) not in (int, float) or not -12 <= hours <= 14:  # YAML reads -08:00 as -480
+            raise ValueError(f'{config}: timezone should be the hours from UTC, e.g. -8')
+        return hours
+    return None
+
+
+def convert(inputs, crf=20, threshold=80, remove=False, no_metadata=False, dry=False, verbose=False, time=None):
     report = []
     errors = []
     total_size_a = 0
@@ -63,6 +77,7 @@ def convert(inputs,
         try:
             if not old_path.is_file():
                 raise FileNotFoundError('does not exist')
+            timezone = find_timezone(old_path)
             new_suffix = f".enc.{time}s.mp4" if time else ".enc.mp4"
             new_path = old_path.with_suffix(new_suffix)
             assert old_path != new_path
@@ -123,7 +138,7 @@ def convert(inputs,
             total_size_b += size_b
             total_s = print_size(total_size_a, total_size_b)
             print(f'{total_s} (total)')
-            src_info = devices.read_info(old_path, default_timezone)
+            src_info = devices.read_info(old_path, timezone)
             dst_info = devices.read_info(new_path)
             if src_info == dst_info:
                 status = 'no change'

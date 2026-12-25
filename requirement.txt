@@ -2,3 +2,4 @@ GitPython
 PyExifTool
 ffmpeg-python
 humanize
+PyYAML
